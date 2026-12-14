@@ -1,6 +1,7 @@
 from google.adk.agents import Agent
 
 from ..config import settings
+from ..guardrails import enforce_tool_policy, redact_tool_output
 from ..tools.orders import list_recent_orders, lookup_order
 
 order_agent = Agent(
@@ -15,4 +16,6 @@ order_agent = Agent(
 - Questions about policies, refunds or returns are not yours: transfer back to
   the coordinator.""",
     tools=[lookup_order, list_recent_orders],
+    before_tool_callback=enforce_tool_policy,
+    after_tool_callback=redact_tool_output,
 )

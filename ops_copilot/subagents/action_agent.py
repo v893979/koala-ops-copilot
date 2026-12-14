@@ -1,6 +1,7 @@
 from google.adk.agents import Agent
 
 from ..config import settings
+from ..guardrails import enforce_tool_policy, redact_tool_output
 from ..tools.actions import create_return_label, refund_tool
 from ..tools.orders import lookup_order
 from ..tools.tickets import ticket_tools
@@ -18,4 +19,6 @@ action_agent = Agent(
   for those, create a ticket with priority "high" for a human agent.
 - After any action, state exactly what was done, with its reference number.""",
     tools=[lookup_order, refund_tool, create_return_label, *ticket_tools()],
+    before_tool_callback=enforce_tool_policy,
+    after_tool_callback=redact_tool_output,
 )

@@ -3,6 +3,7 @@
 from google.adk.agents import Agent
 
 from .config import settings
+from .guardrails import screen_input
 from .subagents.action_agent import action_agent
 from .subagents.order_agent import order_agent
 from .subagents.policy_agent import policy_agent
@@ -41,4 +42,5 @@ Be concise, friendly and accurate. Use Australian English. Never ask for card
 numbers or passwords. If a request is outside customer operations, politely
 decline.""",
     sub_agents=sub_agents,
+    before_model_callback=screen_input,
 )

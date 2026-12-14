@@ -3,3 +3,4 @@ def test_root_agent_builds():
 
     names = {a.name for a in root_agent.sub_agents}
     assert {"order_agent", "policy_agent", "action_agent"} <= names
+    assert root_agent.before_model_callback is not None
