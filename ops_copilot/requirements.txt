@@ -1,0 +1,5 @@
+# Dependencies installed inside Agent Runtime by `adk deploy agent_engine`.
+# ADK reads this file from the agent folder (Chapter 20).
+google-adk[a2a]>=2.16
+mcp>=2.0
+google-cloud-bigquery>=3.25

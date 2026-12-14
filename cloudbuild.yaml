@@ -44,6 +44,6 @@ steps:
   - id: deploy-agent-runtime
     name: python:3.12-slim
     entrypoint: bash
-    args: ["-c", "pip install -q -r requirements.txt && adk deploy agent_engine --project=$PROJECT_ID --region=${_REGION} --display_name=koala-ops-copilot --update_if_exists --otel_to_cloud --requirements_file=requirements.txt ops_copilot"]
+    args: ["-c", "pip install -q -r requirements.txt && adk deploy agent_engine --project=$PROJECT_ID --region=${_REGION} --display_name=koala-ops-copilot --update_if_exists --otel_to_cloud ops_copilot"]
 options:
   logging: CLOUD_LOGGING_ONLY
