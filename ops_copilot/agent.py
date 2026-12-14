@@ -3,8 +3,9 @@
 from google.adk.agents import Agent
 
 from .config import settings
+from .subagents.order_agent import order_agent
 
-sub_agents = []  # specialists arrive in Chapters 16-18
+sub_agents = [order_agent]
 
 root_agent = Agent(
     name="ops_coordinator",
