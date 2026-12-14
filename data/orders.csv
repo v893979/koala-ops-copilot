@@ -1,0 +1,8 @@
+order_id,customer_id,status,item,sku,amount_aud,order_date,delivered_date
+KO-10041,C-001,delivered,Alpine 2-person tent,TENT-2P-ALP,349.00,2026-11-02,2026-11-06
+KO-10042,C-001,delivered,Storm rain jacket men's M,JKT-RAIN-M,129.95,2026-11-20,2026-11-25
+KO-10057,C-001,shipped,Trailhead 45L pack grey,PACK-45L-GRY,189.00,2026-12-09,
+KO-10063,C-001,processing,Merino socks 3-pack,SOCK-MER-3,34.50,2026-12-13,
+KO-10044,C-002,delivered,Ridge hiking boot women's 38,BOOT-W-38,219.00,2026-11-21,2026-11-27
+KO-10051,C-002,cancelled,Camp stove compact,STOVE-CMP,79.00,2026-12-01,
+KO-10060,C-003,delivered,Headlamp 400 lumen,LAMP-400,45.00,2026-12-05,2026-12-08

@@ -1,0 +1,5 @@
+google-adk[a2a,eval]>=2.16
+mcp>=2.0
+google-cloud-bigquery>=3.25
+uvicorn>=0.30
+pytest>=8
