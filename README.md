@@ -42,6 +42,8 @@ tab) before chatting, to play the signed-in customer.
 | 20 | Terraform, Cloud Build, Agent Runtime deploy | `ch20-deploy` |
 | 21 | Observability, cost, extensions | `ch21-operate` |
 
+The [`examples/`](examples/) folder holds the short listings from Parts I and II (chapters 3, 5, 7, 8, 14, 20 and 21), with offline tests, and [`lecturer-guide/`](lecturer-guide/) holds model answers.
+
 ## Running the optional services
 
 ```bash

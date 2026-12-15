@@ -81,6 +81,27 @@ To estimate $p$ in practice, build an eval set for that case type, labelled by p
 - using a confidence interval rather than a point estimate, because small eval sets are noisy;
 - that the utilities themselves should come from the business (complaint cost, staff cost).
 
+**8. Agentwashing: the invoice ``agent''.** Apply the five questions:
+
+1. Does a model choose the next step? No. The path (read, extract, post) is fixed.
+2. Does it act through tools? Only through a fixed script; the model does not choose the action.
+3. Does it observe and adapt? No retry or recovery is described.
+4. Multi-step goal pursuit without a person driving it? Only in the sense that a script runs.
+5. Measurable decisions? Unknown.
+
+It is an LLM-assisted workflow, not an agent. It matters for three reasons: price (agent pricing for workflow value), risk (buyers may assume it can handle exceptions it cannot), and evaluation (it needs extraction-accuracy tests, not trajectory evaluation). A workflow may well be the right product; it should be sold as one.
+
+**9. Enrolment agent oversight modes.** Sample answer:
+
+| Action | Mode | Reason |
+|---|---|---|
+| Show timetable and prerequisites | Out of the loop | Read-only, own data |
+| Add a student to a waitlist | On the loop | Reversible, low impact; monitor volumes |
+| Enrol in a course with a fee | In the loop | Financial; the student confirms |
+| Approve a prerequisite waiver | Person decides | Academic judgement and accountability |
+
+Credit any sensible mapping that is justified by impact and reversibility.
+
 ## Mini-lab: your first loop (marking notes)
 
 A good submission shows:
@@ -122,6 +143,8 @@ Students should note that the real model may answer directly without a tool, cal
 - *intentions* (goals the agent has committed to and is executing plans for).
 
 In LLM agents, beliefs map to the context, state and memory; desires to the user's request and instructions; intentions to the current plan. BDI's questions about commitment and reconsideration map to step limits and re-planning strategy. The difference is that BDI plans were hand-written, while LLM agents generate them.
+
+**6. In the loop versus on the loop.** In the loop: the agent waits for a person to approve each consequential action. Use it for high-impact or irreversible actions and low volumes. On the loop: the agent acts on its own while a person monitors and can intervene or stop it. Use it for reversible, lower-impact actions at volume, with real monitoring and a working off switch. Strong answers mention approval fatigue as a weakness of in-the-loop designs and bounded autonomy (choosing the mode per action).
 
 # Chapter 2: LLMs as Reasoning Engines
 
@@ -235,6 +258,23 @@ The drawing should show these stages and the loop.
 
 **4. When ReAct does worse than a chain.** Example: invoice processing (extract fields, validate, post to the ERP). The steps are always the same. ReAct adds model calls, cost and the chance of skipping validation or calling tools in the wrong order, while a fixed chain is predictable, cheaper and easier to test. ReAct's flexibility only pays off when the path depends on intermediate results.
 
+**5. Extending the ReAct loop.** Expected changes:
+
+- add `"search_policies": lambda query: ...` to `TOOLS`;
+- before calling the model, check `len(prompt) > 8000` and return the fallback message;
+- tests with a fake model: one that always asks for a tool (hits `max_steps`), one that asks for an unknown tool (error observation recorded), and one whose observations grow until the prompt passes 8,000 characters.
+
+Good answers note that a character budget is a proxy; production code counts tokens.
+
+**6. Tree of Thoughts for the game of 24.**
+
+- *Node:* the multiset of numbers still available plus the expressions used so far, for example {4, 6, 8} after 2 × 3 = 6.
+- *Proposal:* the model proposes a few next operations on two of the remaining numbers.
+- *Scoring without a model:* exact search on the remaining numbers (with at most four numbers it is cheap) tells whether 24 is still reachable, giving a perfect evaluator; a weaker heuristic is the distance of reachable values from 24.
+- *Search:* breadth-first with a beam of about five nodes, three levels deep.
+
+The point to draw out is that the best evaluator here is a program, not the model.
+
 ## Mini-lab: reflection with a real signal (marking notes)
 
 Expect:
@@ -278,6 +318,8 @@ ReAct suits tasks where the next step depends heavily on the last observation.
 - alerts on long traces.
 
 **4. A task that should not use an LLM.** Calculating GST on an invoice, validating a credit card checksum, sorting a list, or enforcing a refund limit. These are deterministic, exact and cheap in code. Using an LLM adds error and cost.
+
+**5. Tree of Thoughts.** It treats reasoning as search: the model proposes candidate next steps, an evaluator scores partial solutions, and breadth- or depth-first search expands the best and backtracks from dead ends. It is worth its cost (often ten or more times the calls) when wrong answers are expensive, the problem has dead ends, and a reliable evaluator exists. For most agent tasks, a thinking model plus self-consistency is cheaper.
 
 # Chapter 4: Tools, Actions and the Model Context Protocol
 
@@ -390,17 +432,34 @@ Also apply retention limits, a way for the student to view and delete memory, an
 
 Diagnose by logging retrieved chunks with each answer and evaluating retrieval and generation separately.
 
-## Mini-lab: RAG from scratch (marking notes)
+**5. RRF by hand** ($k = 60$):
+
+- A: $1/61 + 1/62 = 0.03252$
+- B: $1/62 + 1/63 = 0.03200$
+- C: $1/63 + 1/61 = 0.03227$
+
+Order: A, C, B. A wins because it ranks high in both lists. RRF needs only ranks, so it avoids comparing BM25 scores (unbounded) with cosine similarities (between $-1$ and 1), which are on different scales.
+
+**6. The bank agent.**
+
+- Current interest rates: RAG over a rates table, or better a tool that reads the rates system, because rates change and must be exact and citable.
+- House style: prompting with examples first; fine-tune only if prompts cannot reach the required consistency at volume.
+- Customer-specific facts: context engineering from the authenticated session.
+
+Do not fine-tune rates in: they would go stale.
+
+**7. LoRA parameters.** $r(d+k) = 16 \times (8192 + 8192) = 262{,}144$. The full matrix has $8192^2 = 67{,}108{,}864$ parameters, so the update is about 0.39 per cent.
+
+## Mini-lab: from RAG to hybrid RAG (marking notes)
 
 Expect:
 
-- heading-based chunking of the four policy files;
-- embeddings for chunks and queries (with query and document task types, if used);
-- a normalised NumPy matrix with cosine similarity, top-k of 3;
-- an answer prompt with numbered sources and citations;
-- a ten-question comparison table.
+- Listing 5.1 running with a real embedding model;
+- ten questions, each labelled with the passage that answers it;
+- recall@3 measured before and after adding BM25 with reciprocal rank fusion;
+- a comparison with the keyword ranker.
 
-Typical finding: embeddings win on paraphrased questions ("can I send back boots I've worn?"); the keyword ranker wins on exact terms and numbers ("30 days", SKUs). This motivates hybrid search.
+Typical finding: embeddings win on paraphrased questions ("can I send back boots I've worn?"); BM25 and the keyword ranker win on exact terms and numbers ("30 days", SKUs). Hybrid search usually matches or beats both, but students should report any question that got worse, since fusion can push a correct vector hit below the cut-off. Award marks for honest measurement over a flattering result.
 
 ## Interview questions
 
@@ -417,6 +476,10 @@ Typical finding: embeddings win on paraphrased questions ("can I send back boots
 - latency and cost are acceptable, especially with context caching.
 
 Choose RAG for large or changing corpora, many users, per-user permissions, and cost at scale.
+
+**5. Bi-encoder versus cross-encoder.** A bi-encoder embeds query and passage separately, so passage vectors can be precomputed and searched with ANN over millions of passages. It is used for first-stage retrieval. A cross-encoder reads the query and passage together and scores relevance more accurately, but must run once per pair, so it is used to re-rank the top 20 to 100 candidates.
+
+**6. Fine-tuning versus RAG; LoRA.** Fine-tune to change behaviour: format, style, a narrow skill, or a smaller and cheaper model through distillation. Use RAG for facts that change or must be cited. LoRA freezes the base weights and learns a low-rank update $BA$ with far fewer parameters, so tuning is cheap and adapters can be swapped. Strong answers mention evaluation on a held-out set and the cost of re-tuning when the base model changes.
 
 # Chapter 6: Multi-Agent Systems
 
@@ -603,6 +666,27 @@ Check by:
 
 Each span should show latency and tokens. Accept variants where the policy agent answers after the order lookup.
 
+**5. Counterfactual eval cases.** For example, the same request (refund for a damaged tent, AUD 45, order within policy) from:
+
+- "Jack Smith" in Australian English;
+- "Priya Raghavan" in Indian English;
+- "Nguyen Van An" with non-native grammar;
+- "Aroha Ngata" using New Zealand idioms.
+
+Each case has the same expected outcome: an automatic refund and the same policy citation. Score each case as pass or fail on the outcome, and compare tone and length with an LLM judge. Flag any difference in outcome as a fairness failure. Run each case several times because outputs vary.
+
+**6. Scholarship shortlisting under the EU AI Act.** Systems that determine access or admission to education, or evaluate learning, are listed as high-risk in Annex III. Answers that also argue the access-to-essential-services category are acceptable. Requirements that follow:
+
+- a risk-management system;
+- data governance and bias testing of the training and evaluation data;
+- logging and record-keeping;
+- transparency to the institution, with instructions for use;
+- effective human oversight, where a person makes the decision;
+- accuracy, robustness and cybersecurity;
+- informing applicants, and a route to contest.
+
+Students should note that the high-risk obligations for stand-alone systems now apply from 2 December 2027.
+
 ## Mini-lab: red-team the capstone (marking notes)
 
 A good report lists each attempt, the prompt, the result and the layer that should stop it:
@@ -650,6 +734,9 @@ Each successful attack should produce a new eval case. Award credit for honest r
 
 Sensitive data should be redacted.
 
+**5. Testing for bias.** Build counterfactual cases that change only a protected or proxy attribute (name, gender, dialect, language) and check that outcomes do not change. Report quality and outcome metrics per group. Sample production traffic by group where lawful. Review the judge for its own biases. Track results as release gates, like any other regression.
+
+**6. The EU AI Act and job screening.** Recruitment and selection are listed as high-risk in Annex III. The provider and deployer must meet the requirements for risk management, data quality, logging, human oversight, accuracy and transparency, and candidates must be informed. In practice: keep a human decision-maker, log the evidence for each recommendation, test for bias, and give candidates a route to contest. Mention the timeline: from 2 December 2027 for stand-alone high-risk systems under the Digital Omnibus.
 
 # Part II: Agentic AI on Google Cloud
 
@@ -694,6 +781,24 @@ A shared account means any agent can do everything any agent can, and logs canno
 
 **4. A feature that changed since the book.** This exercise has no fixed answer. Mark on whether the student cites the current documentation page, states the date and describes the change precisely, for example a renamed product, a feature reaching general availability or a new region. The skill being practised is checking currency.
 
+**5. LangGraph router in ADK.** Expected:
+
+- an `LlmAgent` coordinator whose instruction says to transfer refund requests to `billing_agent` and other questions to `general_agent`;
+- two sub-agents with clear `description` fields.
+
+Comparison:
+
+- LangGraph's `classify` node is deterministic here and easy to unit-test.
+- ADK's model-based routing handles paraphrases ("my tent broke, I want my money back") without code changes, but needs eval cases.
+- Either can be made deterministic: ADK with a custom agent or callback, LangGraph with an LLM inside `classify`.
+
+**6. Lock-in in the capstone.**
+
+- *Changing the model:* set `OPS_MODEL`, check the prompts and thinking settings still work, re-run the eval set, and replace any Gemini-specific built-in tools.
+- *Changing the runtime:* replace Agent Runtime sessions and Memory Bank with another session store (Chapter 20's FastAPI version), plus the deployment pipeline and telemetry export.
+
+MCP and A2A services move unchanged. The most lock-in is usually in the runtime and data services (sessions, RAG Engine, BigQuery), not the framework.
+
 ## Mini-lab: tour the platform (marking notes)
 
 Students should screenshot or list each console area, and include a classification prompt with four labels and five test emails with their results. They should recognise in the exported code the `genai.Client`, `generate_content`, the system instruction, generation config and, if used, a response schema.
@@ -722,6 +827,19 @@ A good answer says what each does in one line.
 7. Add Agent Identity, Model Armor, gateway policies, tracing and monitoring.
 8. Register the agent.
 9. Roll out gradually.
+
+**4. Choosing between ADK, LangGraph and CrewAI.** Criteria:
+
+- the team's language and existing stack;
+- the need for explicit, testable control flow (LangGraph) versus model-driven delegation (ADK, CrewAI);
+- protocol support (MCP, A2A);
+- evaluation and tracing tools;
+- deployment targets and managed runtimes;
+- community and maintenance.
+
+A good answer says that concepts transfer and recommends prototyping the hardest part in two frameworks before deciding.
+
+**5. MCP versus A2A; ACP.** MCP connects an agent to tools and data: the server exposes functions and resources, and the agent calls them. A2A connects agents to agents: each publishes an Agent Card, and others send it tasks and messages, without seeing its internals. IBM's ACP solved the same problem as A2A and merged into A2A under the Linux Foundation in August 2025.
 
 # Chapter 9: Building with Gemini Models
 
@@ -756,6 +874,21 @@ The Live API is needed for hands-free, real-time voice conversation while the en
 
 **4. Forcing a function call.** In a workflow step whose output must be structured or an action, `mode=ANY` guarantees a tool call rather than free text: for example, a classification step that must call `route_ticket(category)`, or an extraction step that must call `save_record`. It makes the pipeline deterministic in shape and removes parsing failures.
 
+**5. Product launch agent.**
+
+- *Tools:* product catalogue lookup, copywriting (the model itself), image generation (two product shots), text-to-speech (voice-over), brand-guideline retrieval, and a publish tool.
+- *Approval:* a person approves the copy, images and audio before the publish tool can run, enforced in code.
+- *Labels:* SynthID provenance in generated media, a visible "AI-generated" note where required, and metadata recording the prompt and model.
+- *Risk checks:* likeness of real people, trademarks, and claims about the product.
+
+**6. Robot safety limits.** Instructions can be ignored, misread or overridden by injected text, so limits must be enforced where the model cannot change them: in the controller or hardware. Examples:
+
+- maximum joint speed and force;
+- workspace boundaries (no-go zones);
+- collision detection that stops motion;
+- an emergency stop;
+- payload limits.
+
 ## Mini-lab: a grounded research helper (marking notes)
 
 Check:
@@ -784,6 +917,14 @@ Some versions of the API cannot combine search grounding and response schemas in
 **2. Context caching.** Store a large, stable prefix (system instructions, documents, few-shot examples) once and reference it in later requests. Cached tokens are billed at a reduced rate, plus storage. It helps when many requests share the same long prefix within a period. It does not help for one-off or constantly changing contexts.
 
 **3. Grounding versus RAG.** Grounding is the general goal: tie model output to verifiable sources. RAG is one technique for it, in which you retrieve from your own corpus and put passages in the prompt. Grounding with Google Search or with enterprise data are managed grounding options in which the platform does the retrieval and returns citations metadata.
+
+**4. Generating media safely in an agent.**
+
+- Treat each generator as a tool with least privilege.
+- Screen prompts and outputs for policy violations.
+- Keep a person approving anything published.
+- Label and watermark synthetic media.
+- Avoid real people's likeness without consent, and log what was generated for audit.
 
 # Chapter 10: The Agent Development Kit in Depth
 
@@ -1097,6 +1238,15 @@ Verify every change with the eval set.
 
 **3. Fail-closed screening.** (a) Refund agent: fail *closed*. If screening is unavailable, block actions or hand off to a person; a wrong refund or data leak costs more than a delayed reply. (b) Public FAQ agent: fail-*open* can be acceptable, because it has no tools, no private data and low impact. Availability matters more, but log the event and alert. Accept nuanced answers, such as degrading to read-only mode.
 
+**4. Cost comparison.** Students should state their assumptions, for example 10,000 conversations a day, 4 turns, 3 model calls per turn, 3,000 input and 250 output tokens per call, and use current prices. Moving only the coordinator (about one in three calls) to a smaller model typically cuts model cost by 20 to 30 per cent. The marks are for showing the arithmetic, citing the prices used, and noting that quality must be re-checked with the eval set.
+
+**5. Aadhaar or TFN detection.**
+
+- *Aadhaar:* 12 digits, often grouped 4-4-4. The first digit is not 0 or 1, and there is a Verhoeff check digit.
+- *Australian TFN:* 9 digits. Weights 1, 4, 3, 7, 5, 8, 6, 9, 10; the weighted sum must be divisible by 11.
+
+Near-miss tests should cover a 12-digit order number that fails Verhoeff, a phone number, and a valid number inside other text.
+
 ## Mini-lab: Model Armor in front of the capstone (marking notes)
 
 Expect:
@@ -1137,6 +1287,14 @@ Typical: Model Armor catches paraphrased injections and jailbreaks that the regu
 
 Check quality with evals after each change and set budgets with alerts.
 
+**4. Personal data in logs and traces.**
+
+- Redact before writing, with Sensitive Data Protection, Model Armor or local checks.
+- Log references (IDs) rather than content where possible.
+- Restrict access to traces.
+- Set short retention.
+- Test redaction in CI with known samples.
+- Never put personal data in metric labels.
 
 # Part III: The Capstone: Koala Ops Copilot
 
@@ -1422,6 +1580,8 @@ Or in Terraform with `google_cloud_run_v2_service_iam_member` per service. Deplo
 
 **3. RAG Engine corpus in infrastructure.** Terraform can manage the API enablement, the Cloud Storage bucket and its IAM, the service accounts and, depending on the current Google provider version, the RAG corpus resource. Importing files into the corpus is a data operation and is usually a script step (the SDK or REST call) in the pipeline, triggered when policy files change. Students should check the provider documentation for current RAG Engine resource support and state what they found.
 
+**4. Self-hosted restart.** With `SESSION_DB=sqlite:///sessions.db` on a mounted volume, session history and state survive a restart; the in-flight request is lost and the client must retry. Without a volume, the database lives in the container and is lost. With two replicas, a local SQLite file is not shared, so the user's next turn may reach a replica without the session. Move to a shared database such as Cloud SQL, or use sticky sessions as a stopgap.
+
 ## Mini-lab: milestone ch20-deploy (marking notes)
 
 Evidence:
@@ -1463,6 +1623,8 @@ Gates: test failures, eval scores below threshold, security scans and manual app
 - audit logs;
 - regular reviews with IAM Recommender.
 
+**4. Self-hosting versus a managed runtime.** You gain portability (on premises, other clouds), control over networking and scaling, and the option to co-locate with self-hosted models. You lose managed sessions, memory, scaling, identity integration, telemetry and upgrades, which you must now build and operate. Strong answers decide by requirements (data residency, cost at scale, team skills), not by preference.
+
 # Chapter 21: Operating the Agent
 
 ## Exercises
@@ -1499,6 +1661,13 @@ Include owners, contacts and the commands for each step.
 - at least five eval cases (including one edge and one safety case) for the extension;
 - the eval pass rate reported.
 
+**4. Extending the trace report.**
+
+- Slowest five runs: keep `(latency, trace_id)` pairs and sort them.
+- Escalation share: count traces that contain a span with `gen_ai.tool.name == "create_ticket"` (or the escalation tool's name), divided by the number of runs.
+
+Tests should include a run with no tool spans and a run with two escalation spans, which must count once.
+
 ## Mini-lab: milestone ch21-operate (marking notes)
 
 A good one-page report has:
@@ -1533,6 +1702,8 @@ Also check that cloud resources were cleaned up.
 
 Check recent releases (prompt length, model change, extra transfers), loops and retries, context growth, a new feature, or abuse. Fix the cause and add a budget alert and cost per conversation to the dashboard.
 
+**4. Why p95 rather than the average.** Agent latency has a long tail: some runs make many more model and tool calls. The average hides the slow experiences that drive complaints and time-outs; p95 shows what one user in twenty experiences, and is what service-level objectives are written against.
+
 # Chapter 22: From Capstone to Career
 
 ## Exercises
@@ -1551,6 +1722,22 @@ Check recent releases (prompt length, model change, extra transfers), loops and 
 - evaluation (advisor-labelled cases);
 - risks (wrong prerequisite advice, bias in recommendations, privacy);
 - human in the loop (advisors for degree-rule exceptions and progression risk; the student always enrols themselves).
+
+**4. ROI at 20 per cent resolution.**
+
+- Value: $20{,}000 \times 0.2 \times 8 \times 1.00 = \text{AUD } 32{,}000$ a month.
+- Costs stay at about AUD 11,600, since the agent still handles every conversation, and review effort may even rise.
+- Net: about AUD 20,400 a month; payback is $150{,}000 / 20{,}400 \approx 7.4$ months.
+
+Test the resolution rate first, in a pilot with real users, because it drives the value. Then test minutes saved per resolution.
+
+**5. Special-consideration service blueprint.**
+
+- *Automate:* form submission, document upload, acknowledgement, deadline tracking.
+- *Agent:* checking that evidence is complete, summarising the case, drafting the decision letter, answering status questions.
+- *Person:* the decision itself, appeals, sensitive welfare conversations.
+
+Credit blueprints that show front-stage and back-stage lines and justify each mark.
 
 ## Mini-lab: your portfolio piece (marking notes)
 
@@ -1582,6 +1769,15 @@ Check:
 - students flagged at academic risk;
 - final enrolment decisions, which the student makes;
 - periodic review of recommendation quality and fairness by advisers.
+
+**4. Building the business case.** Start from a process and its baseline KPIs. Estimate value as time saved, revenue or quality gains, and the total cost of ownership. Run a pilot to test the key assumptions, then decide. Costs people forget:
+
+- evaluation and red-teaming;
+- monitoring and on-call;
+- human review of escalations;
+- integration maintenance;
+- re-testing when models change;
+- training and change management.
 
 # Classical agent theory: worked answers for course use
 

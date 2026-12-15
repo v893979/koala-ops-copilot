@@ -1,0 +1,5 @@
+# Extra packages for the chapter examples (the capstone's own
+# requirements.txt is installed first).
+numpy>=1.26
+langgraph>=1.0
+fastapi>=0.110
