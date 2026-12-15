@@ -1,0 +1,11 @@
+.git
+.env
+ops_copilot/.env
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.terraform
+*.tfstate*
+.adk

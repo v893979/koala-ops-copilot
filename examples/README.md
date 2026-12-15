@@ -16,6 +16,7 @@ the book; the file name starts with its chapter number.
 | `ch14_cost_estimator.py` | 14 | Monthly token-cost estimate |
 | `ch14_pii_redaction.py` | 14 | Redacting personal data before logging |
 | `ch20_selfhost_app.py` | 20 | Serving the copilot with FastAPI instead of Agent Runtime |
+| `Dockerfile.selfhost` | 20 | Container for the self-hosted copilot |
 | `ch21_trace_report.py` | 21 | An operations report from trace spans |
 
 Every example takes its model as a function argument, so the offline
@@ -29,3 +30,11 @@ python -m pytest -q examples/tests
 To run against Gemini, set the variables from Appendix A, including
 `OPS_MODEL` (and `EMBED_MODEL` for `ch05_rag.py`), then run a file
 from inside `examples/`, for example `python ch03_react_loop.py`.
+
+To build and run the self-hosted copilot (Chapter 20) from the
+repository root:
+
+```bash
+docker build -f examples/Dockerfile.selfhost -t koala-selfhost .
+docker run -p 8080:8080 --env-file .env koala-selfhost
+```
